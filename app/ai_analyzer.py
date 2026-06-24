@@ -62,17 +62,18 @@ class AIAnalyzer:
         self._last_inference_time = 0
         self._min_interval = 1.0 / settings.max_fps
 
-    def _encode_frame(self, frame: np.ndarray) -> str:
-        """Encode frame as base64 JPEG for API submission."""
+    def _encode_frame(self, frame: np.ndarray) -> tuple[str, float]:
+        """Encode frame as base64 JPEG for API submission. Returns (base64_str, scale_factor)."""
         # Resize for faster inference
         height, width = frame.shape[:2]
         max_dim = 640
+        scale = 1.0
         if max(height, width) > max_dim:
             scale = max_dim / max(height, width)
             frame = cv2.resize(frame, (int(width * scale), int(height * scale)))
 
         _, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-        return base64.b64encode(buffer).decode("utf-8")
+        return base64.b64encode(buffer).decode("utf-8"), scale
 
     def _call_roboflow_api(self, frame: np.ndarray) -> Optional[dict]:
         """Call Roboflow's hosted inference API."""
@@ -80,7 +81,7 @@ class AIAnalyzer:
             return self._generate_demo_detections(frame)
 
         try:
-            img_base64 = self._encode_frame(frame)
+            img_base64, scale = self._encode_frame(frame)
 
             # Use Roboflow Hosted Inference API
             url = f"https://detect.roboflow.com/{self.model_id}/{self.model_version}"
@@ -98,7 +99,15 @@ class AIAnalyzer:
             )
 
             if response.status_code == 200:
-                return response.json()
+                result = response.json()
+                # Rescale coordinates back to original frame dimensions
+                if scale != 1.0:
+                    for pred in result.get("predictions", []):
+                        pred["x"] = pred.get("x", 0) / scale
+                        pred["y"] = pred.get("y", 0) / scale
+                        pred["width"] = pred.get("width", 0) / scale
+                        pred["height"] = pred.get("height", 0) / scale
+                return result
             else:
                 logger.warning(f"Roboflow API error: {response.status_code} - {response.text}")
                 return self._generate_demo_detections(frame)

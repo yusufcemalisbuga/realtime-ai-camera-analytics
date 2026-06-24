@@ -104,6 +104,10 @@ async def start_stream(body: dict):
     # Stop existing stream
     if processing_task:
         processing_task.cancel()
+        try:
+            await processing_task
+        except (asyncio.CancelledError, Exception):
+            pass
     if stream_capture and stream_capture.is_running:
         stream_capture.stop()
 
