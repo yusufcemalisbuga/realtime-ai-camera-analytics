@@ -145,6 +145,15 @@ uvicorn app.main:app --reload
 - **Streaming**: WebSockets for real-time frame delivery
 - **Stream Sources**: OpenCV VideoCapture (MJPEG, RTSP, HTTP, YouTube via yt-dlp)
 
+## Known Limitations
+
+| Limitation | Details |
+|---|---|
+| **Demo mode is not real AI** | Without a Roboflow API key, `_generate_demo_detections` uses edge detection + contour area to create visual placeholders. Class labels are assigned heuristically (by aspect ratio), not by actual object recognition. The UI clearly marks this as "Not Real AI". |
+| **Single-user / single-stream** | Global state (`stream_capture`, `ai_analyzer`, `processing_task`) is shared across all connected WebSocket clients. Multiple users see the same stream; there is no multi-user or multi-stream session support. |
+| **Simple tracking** | `_assign_track_ids` uses greedy nearest-neighbor matching (class + Euclidean distance). It is not a real tracker (no Kalman filter, no IOU-based association). Track IDs may swap in fast-moving or crowded scenes. |
+| **Silent API fallback** | If the Roboflow API errors or times out, the system silently falls back to demo mode. A warning is logged server-side and shown in the UI detection log, but analysis quality degrades without explicit user action. |
+
 ## Legal Notice
 
 This system is designed to work with **legally accessible, public camera feeds** only. Always ensure you have the right to access and analyze any camera stream you connect to. Do not use this system for surveillance or any illegal purpose.

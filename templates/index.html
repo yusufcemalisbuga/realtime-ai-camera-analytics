@@ -15,7 +15,7 @@
             <div class="status-bar">
                 <span class="status-indicator" id="statusIndicator">● Disconnected</span>
                 <span class="mode-badge" id="modeBadge">
-                    {% if has_api_key %}Roboflow API{% else %}Demo Mode{% endif %}
+                    {% if has_api_key %}Roboflow AI{% else %}Demo Mode (Not Real AI){% endif %}
                 </span>
             </div>
         </header>
@@ -65,6 +65,9 @@
                 <!-- Real-time Counts -->
                 <div class="panel-section">
                     <h3>🔍 Live Detections</h3>
+                    <div class="demo-warning" id="demoWarning" {% if has_api_key %}style="display:none"{% endif %}>
+                        ⚠️ Demo mode: Detections are simulated using edge detection, not real AI. Set a Roboflow API key for actual object recognition.
+                    </div>
                     <div class="detection-grid" id="detectionGrid">
                         <div class="detection-card">
                             <div class="detection-icon">👤</div>

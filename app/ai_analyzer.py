@@ -110,14 +110,23 @@ class AIAnalyzer:
                 return result
             else:
                 logger.warning(f"Roboflow API error: {response.status_code} - {response.text}")
-                return self._generate_demo_detections(frame)
+                result = self._generate_demo_detections(frame)
+                result["demo_fallback"] = True
+                return result
 
         except requests.exceptions.RequestException as e:
             logger.warning(f"Roboflow API request failed: {e}")
-            return self._generate_demo_detections(frame)
+            result = self._generate_demo_detections(frame)
+            result["demo_fallback"] = True
+            return result
 
     def _generate_demo_detections(self, frame: np.ndarray) -> dict:
-        """Generate simulated detections for demo mode (when no API key is set)."""
+        """Generate simulated detections for demo mode.
+
+        NOTE: This is NOT real object recognition. It uses edge detection and
+        contour analysis to create visual placeholders. Class labels are assigned
+        heuristically based on aspect ratios, not actual AI classification.
+        """
         height, width = frame.shape[:2]
 
         # Use simple frame analysis to create pseudo-detections

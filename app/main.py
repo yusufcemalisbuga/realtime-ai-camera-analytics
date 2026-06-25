@@ -220,6 +220,7 @@ async def _process_stream():
                         "frame_counts": result.get("frame_counts", {}),
                         "analytics": ai_analyzer.get_analytics(),
                         "stream_fps": round(stream_capture.fps, 1) if stream_capture else 0,
+                        "demo_fallback": result.get("demo_fallback", False),
                     }
 
                     # Broadcast to all connected clients

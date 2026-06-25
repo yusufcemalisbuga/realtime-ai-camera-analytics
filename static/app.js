@@ -116,6 +116,17 @@ function handleFrame(data) {
         document.getElementById('streamFps').textContent = data.stream_fps;
     }
 
+    // Show fallback warning if API failed and fell back to demo mode
+    if (data.demo_fallback && !window._fallbackWarningShown) {
+        window._fallbackWarningShown = true;
+        addLog('WARNING: Roboflow API unavailable — fell back to demo mode (not real AI)', 'warning');
+        const warning = document.getElementById('demoWarning');
+        if (warning) {
+            warning.style.display = 'block';
+            warning.textContent = '\u26a0\ufe0f API fallback: Roboflow API failed. Showing simulated detections (not real AI).';
+        }
+    }
+
     frameCount++;
 }
 
