@@ -68,6 +68,9 @@
                     <div class="demo-warning" id="demoWarning" {% if has_api_key %}style="display:none"{% endif %}>
                         ⚠️ Demo mode: Detections are simulated using edge detection, not real AI. Set a Roboflow API key for actual object recognition.
                     </div>
+                    <div class="fallback-warning" id="fallbackWarning">
+                        ⚠️ API fallback: Roboflow API failed. Showing simulated detections (not real AI).
+                    </div>
                     <div class="detection-grid" id="detectionGrid">
                         <div class="detection-card">
                             <div class="detection-icon">👤</div>

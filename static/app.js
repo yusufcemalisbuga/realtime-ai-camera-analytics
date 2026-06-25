@@ -120,10 +120,9 @@ function handleFrame(data) {
     if (data.demo_fallback && !window._fallbackWarningShown) {
         window._fallbackWarningShown = true;
         addLog('WARNING: Roboflow API unavailable — fell back to demo mode (not real AI)', 'warning');
-        const warning = document.getElementById('demoWarning');
-        if (warning) {
-            warning.style.display = 'block';
-            warning.textContent = '\u26a0\ufe0f API fallback: Roboflow API failed. Showing simulated detections (not real AI).';
+        const fallbackEl = document.getElementById('fallbackWarning');
+        if (fallbackEl) {
+            fallbackEl.style.display = 'block';
         }
     }
 
@@ -194,6 +193,9 @@ async function startStream() {
     }
 
     startBtn.disabled = true;
+    window._fallbackWarningShown = false;
+    const fallbackEl = document.getElementById('fallbackWarning');
+    if (fallbackEl) fallbackEl.style.display = 'none';
     addLog(`Connecting to stream...`, 'info');
 
     try {
@@ -233,6 +235,9 @@ async function stopStream() {
     stopBtn.disabled = true;
     videoFeed.classList.add('hidden');
     placeholder.style.display = 'flex';
+    window._fallbackWarningShown = false;
+    const fallbackEl = document.getElementById('fallbackWarning');
+    if (fallbackEl) fallbackEl.style.display = 'none';
     updateStatus('connected', 'Connected');
     addLog('Stream stopped', 'info');
 }

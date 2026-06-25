@@ -270,6 +270,7 @@ class AIAnalyzer:
             "frame_counts": dict(frame_counts),
             "image_size": image_info,
             "skipped": False,
+            "demo_fallback": result.get("demo_fallback", False),
         }
 
     def get_analytics(self) -> dict:
