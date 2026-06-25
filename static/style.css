@@ -442,3 +442,28 @@ body {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* Demo mode warning */
+.demo-warning {
+    background: rgba(255, 193, 7, 0.15);
+    border: 1px solid rgba(255, 193, 7, 0.4);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+    color: #ffc107;
+    line-height: 1.4;
+}
+
+/* API fallback notification */
+.fallback-warning {
+    background: rgba(255, 87, 34, 0.15);
+    border: 1px solid rgba(255, 87, 34, 0.4);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+    color: #ff5722;
+    line-height: 1.4;
+    display: none;
+}
