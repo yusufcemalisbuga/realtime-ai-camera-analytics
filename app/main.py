@@ -10,7 +10,7 @@ from typing import Optional
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -19,6 +19,8 @@ from starlette.requests import Request
 from app.ai_analyzer import AIAnalyzer
 from app.config import SAMPLE_STREAMS, settings
 from app.stream_capture import StreamCapture
+from app.schemas import SettingsUpdateRequest, StreamStartRequest
+from app.security import enforce_start_rate_limit, require_api_access, validate_stream_url
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -91,15 +93,12 @@ async def get_status():
 
 
 @app.post("/api/stream/start")
-async def start_stream(body: dict):
+async def start_stream(request: Request, body: StreamStartRequest, _: None = Depends(require_api_access), __: None = Depends(enforce_start_rate_limit)):
     """Start capturing from a camera stream."""
     global stream_capture, processing_task
 
-    url = body.get("url", "")
-    stream_type = body.get("type", "auto")
-
-    if not url:
-        return {"error": "Stream URL is required"}
+    url = validate_stream_url(str(body.url))
+    stream_type = body.type
 
     # Stop existing stream
     if processing_task:
@@ -126,17 +125,23 @@ async def start_stream(body: dict):
 
 
 @app.post("/api/stream/stop")
-async def stop_stream():
+async def stop_stream(_: None = Depends(require_api_access)):
     """Stop the current stream."""
     global stream_capture, processing_task
 
-    if processing_task:
-        processing_task.cancel()
-        processing_task = None
+    task = processing_task
+    processing_task = None
+    if task and not task.done():
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
 
-    if stream_capture:
-        stream_capture.stop()
-        stream_capture = None
+    capture = stream_capture
+    stream_capture = None
+    if capture:
+        await asyncio.to_thread(capture.stop)
 
     return {"status": "stopped"}
 
@@ -150,11 +155,11 @@ async def get_analytics():
 
 
 @app.post("/api/settings")
-async def update_settings(body: dict):
+async def update_settings(body: SettingsUpdateRequest, _: None = Depends(require_api_access)):
     """Update runtime settings like confidence threshold."""
-    if ai_analyzer and "confidence" in body:
-        value = float(body["confidence"])
-        ai_analyzer.confidence_threshold = max(0.1, min(0.95, value))
+    if ai_analyzer is None:
+        raise HTTPException(status_code=503, detail="Analyzer is not ready")
+    ai_analyzer.confidence_threshold = body.confidence
     return {"status": "updated"}
 
 
