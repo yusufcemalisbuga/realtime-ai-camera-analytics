@@ -58,12 +58,12 @@ class StreamCapture:
         """Start capturing from the stream."""
         try:
             resolved_url = self._resolve_stream_url()
-            logger.info(f"Connecting to stream: {resolved_url[:100]}...")
+            logger.info("Connecting to configured stream source")
 
             self.cap = cv2.VideoCapture(resolved_url)
 
             if not self.cap.isOpened():
-                logger.error(f"Failed to open stream: {self.stream_url}")
+                logger.error("Failed to open configured stream source")
                 return False
 
             # Set buffer size to minimum for real-time
