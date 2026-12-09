@@ -48,7 +48,13 @@ function connectWebSocket() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
 
-    ws = new WebSocket(wsUrl);
+    let token = sessionStorage.getItem('apiToken');
+    if (!token && !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname)) {
+        token = window.prompt('API access token:') || '';
+        if (token) sessionStorage.setItem('apiToken', token);
+    }
+    const protocols = token ? ['camera-stream', 'bearer.' + token] : [];
+    ws = new WebSocket(wsUrl, protocols);
 
     ws.onopen = () => {
         updateStatus('connected', 'Connected');
@@ -199,13 +205,16 @@ async function startStream() {
     try {
         const response = await fetch('/api/stream/start', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(sessionStorage.getItem('apiToken') ? { 'X-API-Key': sessionStorage.getItem('apiToken') } : {}) },
             body: JSON.stringify({ url, type }),
         });
 
         const result = await response.json();
 
-        if (result.error) {
+        if (!response.ok) {
+            addLog(`Error: ${result.detail || result.error || response.statusText}`, 'warning');
+            startBtn.disabled = false;
+        } else if (result.error) {
             addLog(`Error: ${result.error}`, 'warning');
             startBtn.disabled = false;
         } else {
@@ -223,7 +232,7 @@ async function startStream() {
 
 async function stopStream() {
     try {
-        await fetch('/api/stream/stop', { method: 'POST' });
+        await fetch('/api/stream/stop', { method: 'POST', headers: sessionStorage.getItem('apiToken') ? { 'X-API-Key': sessionStorage.getItem('apiToken') } : {} });
     } catch (e) {
         console.error('Error stopping stream:', e);
     }
@@ -246,7 +255,7 @@ function updateConfidence(value) {
     document.getElementById('confidenceValue').textContent = `${value}%`;
     fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(sessionStorage.getItem('apiToken') ? { 'X-API-Key': sessionStorage.getItem('apiToken') } : {}) },
         body: JSON.stringify({ confidence: value / 100 }),
     }).catch(e => console.error('Failed to update confidence:', e));
 }
