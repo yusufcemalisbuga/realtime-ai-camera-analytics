@@ -20,7 +20,7 @@ from app.ai_analyzer import AIAnalyzer
 from app.config import SAMPLE_STREAMS, settings
 from app.stream_capture import StreamCapture
 from app.schemas import SettingsUpdateRequest, StreamStartRequest
-from app.security import enforce_start_rate_limit, require_api_access, validate_stream_url
+from app.security import enforce_start_rate_limit, require_api_access, validate_stream_url, websocket_authorized
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -166,7 +166,11 @@ async def update_settings(body: SettingsUpdateRequest, _: None = Depends(require
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     """WebSocket endpoint for real-time frame streaming."""
-    await websocket.accept()
+    if not websocket_authorized(websocket):
+        await websocket.close(code=1008, reason="Authentication required")
+        return
+
+    await websocket.accept(subprotocol="camera-stream" if "camera-stream" in websocket.headers.get("sec-websocket-protocol", "") else None)
     connected_clients.add(websocket)
     logger.info(f"Client connected. Total clients: {len(connected_clients)}")
 
