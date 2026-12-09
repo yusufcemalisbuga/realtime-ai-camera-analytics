@@ -57,3 +57,19 @@ def enforce_start_rate_limit(request: Request) -> None:
     if len(events) >= 5:
         raise HTTPException(status_code=429, detail="Too many stream start requests")
     events.append(now)
+
+
+def websocket_authorized(websocket) -> bool:
+    expected = os.getenv("API_ACCESS_TOKEN", "")
+    peer = websocket.client.host if websocket.client else ""
+    if not expected:
+        return peer in {"127.0.0.1", "::1", "testclient"}
+    offered = {
+        part.strip()
+        for part in websocket.headers.get("sec-websocket-protocol", "").split(",")
+    }
+    token = next(
+        (part[len("bearer."):] for part in offered if part.startswith("bearer.")),
+        "",
+    )
+    return bool(token and hmac.compare_digest(token, expected))
